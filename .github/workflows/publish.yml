@@ -1,4 +1,4 @@
-# Publishes the relief pictures and the music of h3pdesign/MapHistory as a second website.
+# Publishes the relief pictures and the music of h3pdesign/Orbiseum as a second website.
 # Every 30 minutes it looks whether they have changed there, and publishes them again only then.
 name: Publish media
 on:
@@ -25,7 +25,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          gh api repos/h3pdesign/MapHistory/git/trees/main:public --jq '.tree[]|select(.path=="earth" or .path=="music")|.sha' > now.txt
+          gh api repos/h3pdesign/Orbiseum/git/trees/main:public --jq '.tree[]|select(.path=="earth" or .path=="music")|.sha' > now.txt
           test -s now.txt
           curl -sf https://h3pdesign.github.io/MapHistory-media/trees.txt > before.txt || true
           if [ "$GITHUB_EVENT_NAME" = schedule ] && cmp -s now.txt before.txt; then echo changed=no; else echo changed=yes; fi >> "$GITHUB_OUTPUT"
@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          repository: h3pdesign/MapHistory
+          repository: h3pdesign/Orbiseum
           ref: main
           filter: blob:none
           sparse-checkout: |
