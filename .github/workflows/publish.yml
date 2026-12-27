@@ -1,4 +1,4 @@
-# Publishes the relief pictures and the music of h3pdesign/Orbiseum as a second website.
+# Publishes the large files of h3pdesign/Orbiseum as a second website: the folders below, and of them what `movable` in its src/files.js names.
 # Every 30 minutes it looks whether they have changed there, and publishes them again only then.
 name: Publish media
 on:
@@ -11,6 +11,8 @@ permissions:
   contents: read
   pages: write
   id-token: write
+env:
+  FOLDERS: earth music art battles castles moon research expeditions genealogy plans
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -25,8 +27,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          gh api repos/h3pdesign/Orbiseum/git/trees/main:public --jq '.tree[]|select(.path=="earth" or .path=="music")|.sha' > now.txt
-          test -s now.txt
+          gh api repos/h3pdesign/Orbiseum/git/trees/main:public --jq '.tree[]|[.path,.sha]|join(" ")' > all.txt
+          for folder in $FOLDERS; do grep "^$folder " all.txt; done > now.txt
           curl -sf https://h3pdesign.github.io/MapHistory-media/trees.txt > before.txt || true
           if [ "$GITHUB_EVENT_NAME" = schedule ] && cmp -s now.txt before.txt; then echo changed=no; else echo changed=yes; fi >> "$GITHUB_OUTPUT"
   publish:
@@ -45,6 +47,14 @@ jobs:
           sparse-checkout: |
             public/earth
             public/music
+            public/art
+            public/battles
+            public/castles
+            public/moon
+            public/research
+            public/expeditions
+            public/genealogy
+            public/plans
             scripts
             src
       - uses: actions/setup-node@v6
@@ -53,7 +63,7 @@ jobs:
       - run: |
           set -eu
           node scripts/media-site.mjs site
-          for folder in earth music; do git rev-parse "HEAD:public/$folder"; done > site/trees.txt
+          for folder in $FOLDERS; do echo "$folder $(git rev-parse "HEAD:public/$folder")"; done > site/trees.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
