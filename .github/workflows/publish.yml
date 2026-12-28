@@ -1,5 +1,6 @@
 # Publishes the large files of h3pdesign/Orbiseum as a second website: the folders below, and of them what `movable` in its src/files.js names.
 # Every 30 minutes it looks whether they have changed there, and publishes them again only then.
+# It takes the version that the main website published last, not a newer one, so that no file leaves this site while the main one still needs it.
 name: Publish media
 on:
   push:
@@ -21,14 +22,19 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.compare.outputs.changed }}
+      version: ${{ steps.compare.outputs.version }}
     steps:
       - id: compare
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          gh api repos/h3pdesign/Orbiseum/git/trees/main:public --jq '.tree[]|[.path,.sha]|join(" ")' > all.txt
+          version=$(gh api 'repos/h3pdesign/Orbiseum/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=1' --jq '.workflow_runs[0].head_sha')
+          test "${#version}" = 40
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          gh api "repos/h3pdesign/Orbiseum/git/trees/$version:public" --jq '.tree[]|[.path,.sha]|join(" ")' > all.txt
           for folder in $FOLDERS; do grep "^$folder " all.txt; done > now.txt
+          echo "files.js $(gh api "repos/h3pdesign/Orbiseum/git/trees/$version:src" --jq '.tree[]|select(.path=="files.js")|.sha')" >> now.txt
           curl -sf https://h3pdesign.github.io/MapHistory-media/trees.txt > before.txt || true
           if [ "$GITHUB_EVENT_NAME" = schedule ] && cmp -s now.txt before.txt; then echo changed=no; else echo changed=yes; fi >> "$GITHUB_OUTPUT"
   publish:
@@ -42,7 +48,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: h3pdesign/Orbiseum
-          ref: main
+          ref: ${{ needs.look.outputs.version }}
           filter: blob:none
           sparse-checkout: |
             public/earth
@@ -64,6 +70,7 @@ jobs:
           set -eu
           node scripts/media-site.mjs site
           for folder in $FOLDERS; do echo "$folder $(git rev-parse "HEAD:public/$folder")"; done > site/trees.txt
+          echo "files.js $(git rev-parse HEAD:src/files.js)" >> site/trees.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
