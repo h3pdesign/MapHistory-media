@@ -13,7 +13,7 @@ permissions:
   pages: write
   id-token: write
 env:
-  FOLDERS: earth music art battles castles moon research expeditions genealogy plans
+  FOLDERS: earth music art castles moon expeditions genealogy plans
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -54,10 +54,8 @@ jobs:
             public/earth
             public/music
             public/art
-            public/battles
             public/castles
             public/moon
-            public/research
             public/expeditions
             public/genealogy
             public/plans
